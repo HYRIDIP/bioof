@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>nebo@home:~</title>
+    <style>
+        /* Базовые стили */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            color: #e0e0e0;
+            font-family: 'Courier New', monospace;
+            line-height: 1.4;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* CRT эффекты */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0%;
+            left: 0;
+            bottom: 0%;
+            right: 0;
+            background: 
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.02), rgba(255, 255, 255, 0.03));
+            z-index: 2;
+            background-size: 100% 3px, 4px 100%;
+            pointer-events: none;
+            animation: scanline 8s linear infinite;
+        }
+
+        .crt::after {
+            content: " ";
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: rgba(18, 16, 16, 0.1);
+            opacity: 0;
+            z-index: 2;
+            pointer-events: none;
+            animation: flicker 0.15s infinite;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.27861; }
+            5% { opacity: 0.34769; }
+            10% { opacity: 0.23604; }
+            15% { opacity: 0.90626; }
+            20% { opacity: 0.18128; }
+            25% { opacity: 0.83891; }
+            30% { opacity: 0.65583; }
+            35% { opacity: 0.67807; }
+            40% { opacity: 0.26559; }
+            45% { opacity: 0.84693; }
+            50% { opacity: 0.96019; }
+            55% { opacity: 0.08594; }
+            60% { opacity: 0.20313; }
+            65% { opacity: 0.71988; }
+            70% { opacity: 0.53455; }
+            75% { opacity: 0.37288; }
+            80% { opacity: 0.71428; }
+            85% { opacity: 0.70419; }
+            90% { opacity: 0.7003; }
+            95% { opacity: 0.36108; }
+            100% { opacity: 0.24387; }
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(0%); }
+            100% { transform: translateY(0%); }
+        }
+
+        /* Основной терминал с белой окантовкой */
+        .terminal {
+            width: 95%;
+            max-width: 1000px;
+            background: #0a0a0a;
+            border: 3px solid #fff;
+            border-radius: 12px;
+            box-shadow: 
+                0 0 0 1px #666,
+                0 0 30px rgba(255, 255, 255, 0.2),
+                inset 0 0 30px rgba(0, 0, 0, 0.8);
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        /* Эффект выпуклого экрана */
+        .terminal::before {
+            content: "";
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            right: 5px;
+            bottom: 5px;
+            border: 2px solid #333;
+            border-radius: 8px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Заголовок терминала */
+        .terminal-header {
+            background: linear-gradient(to bottom, #1a1a1a 0%, #111 100%);
+            padding: 12px 20px;
+            border-bottom: 2px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+            color: #ccc;
+        }
+
+        .terminal-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .control {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.5);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .control.close { background: #ff5f57; }
+        .control.minimize { background: #ffbd2e; }
+        .control.maximize { background: #28ca42; }
+
+        /* Контент терминала */
+        .terminal-content {
+            padding: 30px;
+            min-height: 700px;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(40, 40, 40, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(60, 60, 60, 0.1) 0%, transparent 50%),
+                linear-gradient(to bottom, rgba(10, 10, 10, 0.9) 0%, rgba(5, 5, 5, 0.9) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Эффект свечения текста */
+        .glow-text {
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Строка с путем */
+        .path {
+            color: #888;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #333;
+        }
+
+        .path .user { color: #aaa; }
+        .path .dir { color: #ccc; }
+
+        /* Блок информации */
+        .info-block {
+            margin-bottom: 30px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 1s forwards;
+        }
+
+        .info-block:nth-child(2) { animation-delay: 0.4s; }
+        .info-block:nth-child(3) { animation-delay: 0.8s; }
+        .info-block:nth-child(4) { animation-delay: 1.2s; }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Аватар */
+        .avatar-container {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(20, 20, 20, 0.6);
+            border: 1px solid #444;
+            border-radius: 8px;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid #666;
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(30%) contrast(110%);
+        }
+
+        .avatar-text {
+            flex-grow: 1;
+        }
+
+        /* Текст с эффектом печати */
+        .typing {
+            display: inline;
+            position: relative;
+        }
+
+        .typing::after {
+            content: "_";
+            position: absolute;
+            right: -8px;
+            animation: blink 1s infinite;
+            color: #fff;
+            font-weight: bold;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Команды и вывод */
+        .command-line {
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        .prompt {
+            color: #888;
+            font-weight: bold;
+        }
+
+        .command {
+            color: #fff;
+        }
+
+        .output {
+            color: #bbb;
+            margin: 15px 0 20px 25px;
+            line-height: 1.6;
+        }
+
+        .output a {
+            color: #aaa;
+            text-decoration: none;
+            border-bottom: 1px solid #666;
+            transition: all 0.3s ease;
+        }
+
+        .output a:hover {
+            color: #fff;
+            border-bottom-color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Активная командная строка */
+        .active-command {
+            display: flex;
+            align-items: center;
+            margin-top: 40px;
+            padding: 15px;
+            background: rgba(15, 15, 15, 0.8);
+            border: 1px solid #444;
+            border-radius: 5px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Статус бар */
+        .status-bar {
+            margin-top: 30px;
+            padding: 10px 20px;
+            background: rgba(15, 15, 15, 0.9);
+            border-top: 1px solid #333;
+            font-size: 0.85rem;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Эффект виньетки */
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background: radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, 0.8) 100%);
+        }
+
+        /* Эффект свечения по краям */
+        .terminal-glow {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            right: -10px;
+            bottom: -10px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(255, 255, 255, 0.05);
+            pointer-events: none;
+            z-index: -1;
+            animation: pulseGlow 4s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Скрытые элементы до анимации */
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="crt">
+    <div class="vignette"></div>
+    <div class="terminal-glow"></div>
+    
+    <div class="terminal">
+        <div class="terminal-header">
+            <div class="terminal-controls">
+                <div class="control close"></div>
+                <div class="control minimize"></div>
+                <div class="control maximize"></div>
+            </div>
+            <div class="glow-text">nebo@home: ~ — terminal — 80x24</div>
+            <div style="width: 60px;"></div>
+        </div>
+
+        <div class="terminal-content">
+            <!-- Строка пути -->
+            <div class="path glow-text">
+                <span class="user">nebo@home</span>:<span class="dir">~</span>$ cat bio.txt
+            </div>
+
+            <!-- Аватар и приветствие -->
+            <div class="info-block">
+                <div class="avatar-container">
+                    <div class="avatar">
+                        <img src="https://i.postimg.cc/DZMzXq3T/image.jpg" alt="Аватар">
+                    </div>
+                    <div class="avatar-text">
+                        <div class="command-line">
+                            <span class="prompt">nebo@home:~$</span> <span class="command typing" id="greeting"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Информация -->
+            <div class="info-block" id="whoami-block">
+                <div class="command-line">
+                    <span class="prompt">nebo@home:~$</span> <span class="command" id="whoami-command"></span>
+                </div>
+                <div class="output" id="whoami-output"></div>
+            </div>
+
+            <!-- Контакты -->
+            <div class="info-block" id="contacts-block">
+                <div class="command-line">
+                    <span class="prompt">nebo@home:~$</span> <span class="command" id="contacts-command"></span>
+                </div>
+                <div class="output" id="contacts-output"></div>
+            </div>
+
+            <!-- О себе -->
+            <div class="info-block" id="about-block">
+                <div class="command-line">
+                    <span class="prompt">nebo@home:~$</span> <span class="command" id="about-command"></span>
+                </div>
+                <div class="output" id="about-output"></div>
+            </div>
+
+            <!-- Активная командная строка -->
+            <div class="active-command">
+                <span class="prompt">nebo@home:~$</span>&nbsp;
+                <span class="command typing" id="active-cmd"></span>
+            </div>
+
+            <!-- Статус бар -->
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Тексты для эффекта печати
+            const texts = {
+                greeting: "apt install nebo-bio ㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤ0% —————————————— 100% ㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤ0 upgraded, 12 newly installed, 0 removed",
+                whoamiCommand: "whoami",
+                whoamiOutput: "my stack ㅤ ㅤㅤㅤㅤ ㅤ ㅤㅤㅤ ㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤ ㅤㅤㅤㅤㅤ web — middle ㅤ ㅤㅤㅤㅤ ㅤ ㅤㅤㅤ ㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤ ㅤㅤpython — middle + ㅤ ㅤㅤㅤㅤ ㅤ ㅤㅤㅤ ㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤc++ — middle ㅤ ㅤㅤㅤㅤ ㅤ ㅤㅤㅤ ㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤㅤ node.js — middle",
+                contactsCommand: "find ./contacts/ -type l",
+                contactsOutput: `<div>./contacts/telegram -> <a href="https://t.me/nebogd" target="_blank">@nebogd</a></div>
+                    <div>./contacts/element -> <a href="https://matrix.to/#/!HtgJElBQxVGLXevMAC:matrix.org?via=matrix.org" target="_blank">!HtgJElBQxVGLXevMAC:matrix.org</a></div>`,
+                aboutCommand: "cat about.txt",
+                aboutOutput: `Привет, я небо, работала в нескольких айти компаниях, таких как AV Kaspersky, Citylink и Selectel, начиная с 16 лет, на данный момент у меня довольно неплохой стек и инструметарий, я могу помочь с абсолютно любыми проектами, от создания карточки визитки или софта под api, до полноценного проекта полностью работающего из коробки! работаю по брифу и за плату 7$/час`,
+
+
+            };
+
+            // Функция эффекта печати
+            function typeWriter(element, text, speed = 50, callback = null) {
+                element.textContent = '';
+                let i = 0;
+                
+                function type() {
+                    if (i < text.length) {
+                        // Обработка переносов строк
+                        if (text.charAt(i) === '\n') {
+                            element.innerHTML += '<br>';
+                        } else {
+                            element.textContent += text.charAt(i);
+                        }
+                        i++;
+                        setTimeout(type, speed);
+                    } else if (callback) {
+                        callback();
+                    }
+                }
+                
+                type();
+            }
+
+            // Функция для печати HTML содержимого
+            function typeWriterHTML(element, html, speed = 50, callback = null) {
+                element.innerHTML = '';
+                let i = 0;
+                let currentHTML = '';
+                
+                function type() {
+                    if (i < html.length) {
+                        currentHTML += html.charAt(i);
+                        element.innerHTML = currentHTML;
+                        i++;
+                        setTimeout(type, speed);
+                    } else if (callback) {
+                        callback();
+                    }
+                }
+                
+                type();
+            }
+
+            // Последовательная анимация всех элементов
+            function startAnimations() {
+                // Начальная задержка
+                setTimeout(() => {
+                    // Анимация приветствия
+                    typeWriter(document.getElementById('greeting'), texts.greeting, 70, () => {
+                        // Показываем следующий блок и анимируем команду whoami
+                        setTimeout(() => {
+                            document.getElementById('whoami-block').style.display = 'block';
+                            typeWriter(document.getElementById('whoami-command'), texts.whoamiCommand, 50, () => {
+                                // Анимация вывода whoami
+                                setTimeout(() => {
+                                    typeWriter(document.getElementById('whoami-output'), texts.whoamiOutput, 50, () => {
+                                        // Показываем и анимируем блок контактов
+                                        setTimeout(() => {
+                                            document.getElementById('contacts-block').style.display = 'block';
+                                            typeWriter(document.getElementById('contacts-command'), texts.contactsCommand, 50, () => {
+                                                // Анимация вывода контактов
+                                                setTimeout(() => {
+                                                    typeWriterHTML(document.getElementById('contacts-output'), texts.contactsOutput, 30, () => {
+                                                        // Показываем и анимируем блок about
+                                                        setTimeout(() => {
+                                                            document.getElementById('about-block').style.display = 'block';
+                                                            typeWriter(document.getElementById('about-command'), texts.aboutCommand, 50, () => {
+                                                                // Анимация вывода about
+                                                                setTimeout(() => {
+                                                                    typeWriter(document.getElementById('about-output'), texts.aboutOutput, 40, () => {
+                                                                        // Запускаем анимацию активной командной строки
+                                                                        setTimeout(() => {
+                                                                            animateCommands();
+                                                                        }, 1000);
+                                                                    });
+                                                                }, 600);
+                                                            });
+                                                        }, 600);
+                                                    });
+                                                }, 600);
+                                            });
+                                        }, 600);
+                                    });
+                                }, 600);
+                            });
+                        }, 1000);
+                    });
+                }, 1200);
+            }
+
+            // Циклическая анимация активной командной строки
+            let currentCommand = 0;
+            let isDeleting = false;
+            const activeCmd = document.getElementById('active-cmd');
+
+            function animateCommands() {
+                const text = texts.commands[currentCommand];
+                
+                if (isDeleting) {
+                    activeCmd.textContent = text.substring(0, activeCmd.textContent.length - 1);
+                } else {
+                    activeCmd.textContent = text.substring(0, activeCmd.textContent.length + 1);
+                }
+
+                if (!isDeleting && activeCmd.textContent === text) {
+                    isDeleting = true;
+                    setTimeout(animateCommands, 1500);
+                } else if (isDeleting && activeCmd.textContent === '') {
+                    isDeleting = false;
+                    currentCommand = (currentCommand + 1) % texts.commands.length;
+                    setTimeout(animateCommands, 400);
+                } else {
+                    setTimeout(animateCommands, isDeleting ? 40 : 80);
+                }
+            }
+
+            // Скрываем блоки, которые будут анимироваться
+            document.getElementById('whoami-block').style.display = 'none';
+            document.getElementById('contacts-block').style.display = 'none';
+            document.getElementById('about-block').style.display = 'none';
+
+            // Запускаем анимации
+            startAnimations();
+
+            // Случайное мерцание CRT
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    document.body.style.filter = 'brightness(0.98)';
+                    setTimeout(() => {
+                        document.body.style.filter = 'brightness(1)';
+                    }, 50);
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
